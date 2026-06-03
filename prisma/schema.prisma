@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  phone        String        @unique
+  email        String        @unique
+  passwordHash String
+  role         String        @default("subscriber")
+  subscribed   Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  groups       Group[]
+  transactions Transaction[]
+  messages     Message[]
+}
+
+model Group {
+  id         Int       @id @default(autoincrement())
+  name       String
+  ownerId    Int
+  owner      User      @relation(fields: [ownerId], references: [id])
+  cotisation Float
+  totalTours Int
+  tourActuel Int       @default(0)
+  status     String    @default("actif")
+  createdAt  DateTime  @default(now())
+  messages   Message[]
+  payments   Payment[]
+}
+
+model Transaction {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  amount    Float
+  proofUrl  String?
+  status    String   @default("en_attente")
+  createdAt DateTime @default(now())
+}
+
+model Payment {
+  id      Int    @id @default(autoincrement())
+  groupId Int
+  group   Group  @relation(fields: [groupId], references: [id])
+  userId  Int
+  amount  Float
+  status  String @default("en_attente")
+}
+
+model Message {
+  id       Int      @id @default(autoincrement())
+  groupId  Int
+  group    Group    @relation(fields: [groupId], references: [id])
+  senderId Int
+  sender   User     @relation(fields: [senderId], references: [id])
+  text     String
+  sentAt   DateTime @default(now())
+}
